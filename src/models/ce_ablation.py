@@ -14,7 +14,8 @@ from torch.nn import functional as F
 from src.datasets.common import get_dataloader, maybe_dictionarize
 from src.models.eval import evaluate
 from src.models.modeling import ClassificationHead, CLIPEncoder, ImageClassifier
-from src.models.utils import cosine_lr, torch_load, LabelSmoothing, get_logits
+from src.models.utils import (average_ood_accuracy, cosine_lr, torch_load,
+                              LabelSmoothing, get_logits)
 from src.models.zeroshot import get_zeroshot_classifier
 from src.datasets.laion import get_data
 import src.datasets as datasets
@@ -153,20 +154,7 @@ def ce_ablation(args, clip_encoder, classification_head, logger):
             optim_path = os.path.join(args.save, f'optim_{epoch}.pt')
             torch.save(optimizer.state_dict(), optim_path)
 
-        ood_acc = 0
-        num_datasets = 0
-        for k, v in epoch_stats.items():
-            if 'Accuracy' in k:
-                if k == 'ImageNet Accuracy':
-                    #ignore the ID acc term
-                    continue
-                ood_acc += v
-                num_datasets += 1
-        if num_datasets != 0:
-            ood_acc = ood_acc / num_datasets
-        else:
-            ood_acc = 0
-
+        ood_acc = average_ood_accuracy(epoch_stats)
         epoch_stats['Avg OOD Acc'] = round(ood_acc, 4)
         logger.info(f"Avg OOD Acc : {ood_acc:.4f}")
         logger.info(f"Avg ID FLYP Loss : {id_ce_loss_avg:.4f}")

@@ -8,6 +8,20 @@ import math
 import numpy as np
 
 
+def average_ood_accuracy(epoch_stats):
+    """Average top-1 scores excluding ImageNet and the WILDS ID splits."""
+    id_datasets = {
+        'ImageNet', 'IWildCam', 'IWildCamIDVal', 'IWildCamID',
+        'IWildCamIDNonEmpty', 'FMOWIDVal', 'FMOWID',
+    }
+    suffix = ' Accuracy'
+    scores = [
+        value for key, value in epoch_stats.items()
+        if key.endswith(suffix) and key[:-len(suffix)] not in id_datasets
+    ]
+    return sum(scores) / len(scores) if scores else 0
+
+
 def assign_learning_rate(param_group, new_lr):
     param_group["lr"] = new_lr
 
